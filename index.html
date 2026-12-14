@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fake Chat Studio Pro — Messenger, WhatsApp & Instagram</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --bg-app: #0f172a;
+      --bg-panel: #1e293b;
+      --bg-input: #0f172a;
+      --border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --theme-color: #f4b4c4;
+      --theme-icon: #e88ca5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-app);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Bar */
+    .topbar {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+
+    .platform-tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .platform-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 7px 15px;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .platform-btn.active[data-platform="messenger"] { background: #0084ff; color: #fff; }
+    .platform-btn.active[data-platform="whatsapp"] { background: #25d366; color: #052e16; }
+    .platform-btn.active[data-platform="instagram"] {
+      background: linear-gradient(45deg, #f09433, #dc2743, #bc1888);
+      color: #fff;
+    }
+
+    .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .btn {
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 12.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-success { background: #10b981; color: #fff; }
+    .btn-secondary { background: #334155; color: #f8fafc; }
+    .btn-danger { background: #ef4444; color: #fff; }
+
+    /* Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 24px;
+      padding: 20px;
+      max-width: 1380px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 960px) { .workspace { grid-template-columns: 1fr; } }
+
+    .controls {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      height: fit-content;
+    }
+
+    .section-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+
+    input[type="text"], textarea, select {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    textarea { resize: vertical; min-height: 62px; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      padding: 4px 0;
+    }
+
+    .avatar-upload { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .avatar-thumb { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border); }
+
+    .sender-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .sender-btn {
+      padding: 8px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-input); color: var(--text-muted); font-weight: 600; cursor: pointer;
+    }
+    .sender-btn.active.me { background: #2563eb; color: #fff; border-color: #3b82f6; }
+    .sender-btn.active.them { background: #7c3aed; color: #fff; border-color: #8b5cf6; }
+
+    .reply-banner {
+      background: #0f172a;
+      border-left: 3px solid #ec4899;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      margin-bottom: 8px;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Preview Frame */
+    .preview-area { display: flex; justify-content: center; align-items: flex-start; }
+
+    .phone-frame {
+      width: 375px;
+      max-width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      border: 1px solid #334155;
+    }
+
+    .phone-frame.mobile-mode {
+      border-radius: 34px;
+      padding: 9px;
+      background: #020617;
+      border: 2px solid #334155;
+    }
+
+    .phone-screen {
+      width: 100%;
+      min-height: 600px;
+      max-height: 700px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background-color: #1c1e21;
+      background-size: cover;
+      background-position: center;
+      overflow: hidden;
+    }
+
+    .phone-frame.mobile-mode .phone-screen { border-radius: 26px; min-height: 680px; }
+
+    /* Background Overlay for Wallpaper */
+    .wallpaper-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 15, 20, 0.35);
+      pointer-events: none;
+      display: none;
+      z-index: 0;
+    }
+    .has-wallpaper .wallpaper-overlay { display: block; }
+
+    .status-bar, .chat-header, .chat-body, .chat-footer { position: relative; z-index: 1; }
+
+    /* Status Bar */
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 18px 4px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .status-icons { display: flex; gap: 6px; align-items: center; }
+
+    /* Header */
+    .chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      backdrop-filter: blur(8px);
+    }
+
+    .chat-header-left { display: flex; align-items: center; gap: 9px; }
+    .header-avatar-wrap { position: relative; width: 34px; height: 34px; }
+    .header-avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+    .active-dot {
+      position: absolute; bottom: 0; right: 0;
+      width: 10px; height: 10px; background: #31a24c;
+      border: 2px solid #1c1e21; border-radius: 50%;
+    }
+
+    .header-name { font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 4px; }
+    .header-status { font-size: 11.5px; opacity: 0.78; display: flex; align-items: center; gap: 4px; }
+    .header-actions { display: flex; gap: 14px; align-items: center; }
+
+    .verified-badge {
+      display: inline-flex; width: 13px; height: 13px; background: #0095f6;
+      color: #fff; border-radius: 50%; font-size: 8.5px; align-items: center; justify-content: center;
+    }
+
+    /* Chat Body */
+    .chat-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .date-divider {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0.8;
+      margin: 8px 0;
+    }
+
+    .msg-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 7px;
+      position: relative;
+    }
+
+    .msg-row.me { justify-content: flex-end; }
+    .msg-row.them { justify-content: flex-start; }
+
+    .msg-avatar { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+
+    .bubble-wrap {
+      max-width: 74%;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .msg-row.me .bubble-wrap { align-items: flex-end; }
+    .msg-row.them .bubble-wrap { align-items: flex-start; }
+
+    /* Quote Reply */
+    .quote-label {
+      font-size: 11px;
+      opacity: 0.8;
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .quote-box {
+      padding: 7px 11px 13px;
+      border-radius: 14px 14px 4px 14px;
+      font-size: 12.5px;
+      opacity: 0.85;
+      margin-bottom: -8px;
+      background: rgba(45, 45, 50, 0.82);
+      color: #e4e6eb;
+      max-width: 100%;
+    }
+
+    .bubble {
+      padding: 8px 13px;
+      border-radius: 18px;
+      font-size: 13.5px;
+      line-height: 1.38;
+      word-wrap: break-word;
+      position: relative;
+      z-index: 1;
+    }
+
+    .bubble img.msg-img { max-width: 100%; border-radius: 12px; display: block; margin-bottom: 4px; }
+
+    .bubble-meta {
+      font-size: 10px;
+      opacity: 0.72;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+
+    .reaction-pill {
+      position: absolute;
+      bottom: -8px;
+      right: 6px;
+      background: #242526;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 12px;
+      padding: 1px 5px;
+      font-size: 11px;
+      z-index: 2;
+    }
+
+    .msg-row.has-reaction { margin-bottom: 10px; }
+
+    .seen-avatar {
+      width: 14px; height: 14px; border-radius: 50%; object-fit: cover; margin-top: 3px;
+    }
+
+    /* Hover tools */
+    .msg-tools {
+      display: none;
+      position: absolute;
+      top: -24px;
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 2px 6px;
+      gap: 6px;
+      z-index: 20;
+    }
+    .msg-row.me .msg-tools { right: 0; }
+    .msg-row.them .msg-tools { left: 32px; }
+    .msg-row:hover .msg-tools { display: flex; }
+    .msg-tools button { background: none; border: none; color: #fff; cursor: pointer; font-size: 11px; }
+
+    /* Footer */
+    .chat-footer {
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .fake-input-pill {
+      flex: 1;
+      padding: 7px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* THEMES */
+    .theme-messenger.dark { background-color: #1c1e21; color: #e4e6eb; }
+    .theme-messenger.light { background-color: #ffffff; color: #050505; }
+    .theme-messenger.dark .msg-row.them .bubble { background: #262729; color: #e4e6eb; }
+    .theme-messenger.light .msg-row.them .bubble { background: #e4e6eb; color: #050505; }
+    .theme-messenger .msg-row.me .bubble { background: var(--theme-color); color: #111111; }
+    .theme-messenger.dark .fake-input-pill { background: rgba(255,255,255,0.12); color: #b0b3b8; }
+    .theme-messenger.light .fake-input-pill { background: #f0f2f5; color: #65676b; }
+
+    .theme-whatsapp.light { background-color: #efeae2; color: #111b21; }
+    .theme-whatsapp.dark { background-color: #0b141a; color: #e9edef; }
+    .theme-whatsapp.light .chat-header, .theme-whatsapp.light .status-bar { background: #075e54; color: #fff; }
+    .theme-whatsapp.dark .chat-header, .theme-whatsapp.dark .status-bar { background: #202c33; color: #e9edef; }
+    .theme-whatsapp.light .msg-row.me .bubble { background: #d9fdd3; color: #111b21; border-radius: 10px; }
+    .theme-whatsapp.dark .msg-row.me .bubble { background: #005c4b; color: #e9edef; border-radius: 10px; }
+    .theme-whatsapp.light .msg-row.them .bubble { background: #ffffff; color: #111b21; border-radius: 10px; }
+    .theme-whatsapp.dark .msg-row.them .bubble { background: #202c33; color: #e9edef; border-radius: 10px; }
+    .theme-whatsapp .tick-blue { color: #53bdeb; font-weight: 700; }
+    .theme-whatsapp.light .chat-footer { background: #f0f2f5; color: #54656f; }
+    .theme-whatsapp.dark .chat-footer { background: #202c33; color: #8696a0; }
+    .theme-whatsapp.light .fake-input-pill { background: #fff; }
+    .theme-whatsapp.dark .fake-input-pill { background: #2a3942; }
+
+    .theme-instagram.light { background-color: #ffffff; color: #000; }
+    .theme-instagram.dark { background-color: #000000; color: #f5f5f5; }
+    .theme-instagram .msg-row.me .bubble { background: linear-gradient(135deg, #5b51d8, #833ab4); color: #fff; }
+    .theme-instagram.light .msg-row.them .bubble { background: #efefef; color: #000; }
+    .theme-instagram.dark .msg-row.them .bubble { background: #262626; color: #fff; }
+    .theme-instagram.light .fake-input-pill { border: 1px solid #dbdbdb; }
+    .theme-instagram.dark .fake-input-pill { border: 1px solid #363636; }
+
+    .typing-dots {
+      display: inline-flex; gap: 4px; padding: 10px 14px; border-radius: 18px; background: #262729;
+    }
+    .typing-dots span {
+      width: 6px; height: 6px; background: #94a3b8; border-radius: 50%;
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce { 0%,80%,100% { transform: scale(0.7); opacity: 0.5; } 40% { transform: scale(1); opacity: 1; } }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand"><img src="logo.png" alt="Logo" style="width:28px;height:28px;border-radius:6px;"> Fake Chat Studio Pro</div>
+    <div class="platform-tabs">
+      <button class="platform-btn active" data-platform="messenger" onclick="setPlatform('messenger')">Messenger</button>
+      <button class="platform-btn" data-platform="whatsapp" onclick="setPlatform('whatsapp')">WhatsApp</button>
+      <button class="platform-btn" data-platform="instagram" onclick="setPlatform('instagram')">Instagram</button>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-secondary" onclick="toggleTheme()" id="themeBtn">☀️ Light Mode</button>
+      <button class="btn btn-secondary" onclick="toggleFrameMode()" id="frameBtn">📱 Mobile View</button>
+      <button class="btn btn-primary" onclick="downloadSVG()">🎨 SVG (Canva)</button>
+      <button class="btn btn-success" onclick="downloadChat()">⬇️ Download PNG</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Controls -->
+    <section class="controls">
+      <div>
+        <div class="section-title">প্রোফাইল ও থিম</div>
+        <div class="avatar-upload">
+          <img id="avatarPreview" class="avatar-thumb" src="https://api.dicebear.com/7.x/avataaars/svg?seed=Ayesha" />
+          <div style="flex:1;">
+            <label>প্রোফাইল পিকচার</label>
+            <input type="file" accept="image/*" onchange="handleAvatarUpload(event)" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label>নাম</label>
+            <input type="text" id="contactName" value="Mst Ayesha Rahman" oninput="updateHeader()" />
+          </div>
+          <div>
+            <label>অ্যাক্টিভ স্ট্যাটাস</label>
+            <input type="text" id="contactStatus" value="Active 3h ago" oninput="updateHeader()" />
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:8px;">
+          <div>
+            <label>থিম বাবল কালার</label>
+            <select id="bubbleColorSelect" onchange="updateBubbleColor()">
+              <option value="#f4b4c4|#e88ca5|#111111">Pink Rose (ছবির মতো)</option>
+              <option value="#0084ff|#0084ff|#ffffff">Classic Messenger Blue</option>
+              <option value="#a855f7|#c084fc|#ffffff">Purple Love</option>
+              <option value="#10b981|#34d399|#ffffff">Emerald Green</option>
+            </select>
+          </div>
+          <div>
+            <label>চ্যাট ওয়ালপেপার (ঐচ্ছিক)</label>
+            <input type="file" accept="image/*" onchange="handleWallpaperUpload(event)" />
+          </div>
+        </div>
+        <div class="toggle-row" style="margin-top:6px;">
+          <span>ভেরিফায়েড ব্যাজ (Blue Tick)</span>
+          <input type="checkbox" id="verifiedToggle" onchange="updateHeader()" />
+        </div>
+        <div class="toggle-row">
+          <span>সবুজ অ্যাক্টিভ ডট / মিউট আইকন</span>
+          <input type="checkbox" id="onlineDotToggle" onchange="updateHeader()" />
+        </div>
+        <div class="toggle-row">
+          <span>Typing... ইন্ডিকেটর</span>
+          <input type="checkbox" id="typingToggle" onchange="renderMessages()" />
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">মেসেজ তৈরি করো</div>
+        <div class="sender-switch">
+          <button class="sender-btn active me" id="btnMe" onclick="setSender('me')">📤 Send (আমি)</button>
+          <button class="sender-btn them" id="btnThem" onclick="setSender('them')">📥 Reply (অপরজন)</button>
+        </div>
+
+        <div class="reply-banner" id="replyBanner">
+          <span id="replyBannerText">Replying to...</span>
+          <button onclick="clearReplyQuote()" style="background:none;border:none;color:#f87171;cursor:pointer;">✕</button>
+        </div>
+
+        <textarea id="msgText" placeholder="মেসেজ লিখো..."></textarea>
+
+        <div class="grid-2" style="margin-top:8px;">
+          <div>
+            <label>সময় (যেমন: 1:09 PM)</label>
+            <input type="text" id="msgTime" value="1:09 PM" />
+          </div>
+          <div>
+            <label>ছবি যোগ (ঐচ্ছিক)</label>
+            <input type="file" id="msgImageInput" accept="image/*" />
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:10px;">
+          <button class="btn btn-primary" onclick="addMessage()">➕ মেসেজ যোগ করো</button>
+          <button class="btn btn-secondary" onclick="addDateDivider()">📅 সময় ডিভাইডার</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <button class="btn btn-secondary" onclick="clearWallpaper()">🧹 ওয়ালপেপার মুছুন</button>
+        <button class="btn btn-danger" onclick="clearChat()">🗑️ সব মুছুন</button>
+      </div>
+    </section>
+
+    <!-- Right Preview -->
+    <section class="preview-area">
+      <div class="phone-frame" id="phoneFrame">
+        <div class="phone-screen theme-messenger dark" id="phoneScreen">
+          <div class="wallpaper-overlay"></div>
+
+          <!-- Status Bar (Hidden in Desktop Popup Mode) -->
+          <div class="status-bar" id="statusBar" style="display:none;">
+            <span>3:05 PM</span>
+            <div class="status-icons">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M2 20h2V10H2v10zm5 0h2V7H7v13zm5 0h2V4h-2v16zm5 0h2v-7h-2v7z"/></svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 18c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm-4.9-2.3l1.4 1.4C9.5 16.4 10.7 16 12 16s2.5.4 3.5 1.1l1.4-1.4C15.5 14.6 13.8 14 12 14s-3.5.6-4.9 1.7z"/></svg>
+              <span>84%</span>
+            </div>
+          </div>
+
+          <!-- Header -->
+          <div class="chat-header">
+            <div class="chat-header-left">
+              <div class="header-avatar-wrap">
+                <img id="headerAvatar" class="header-avatar" src="https://api.dicebear.com/7.x/avataaars/svg?seed=Ayesha" />
+                <span class="active-dot" id="onlineDot" style="display:none;"></span>
+              </div>
+              <div>
+                <div class="header-name">
+                  <span id="displayName">Mst Ayesha Rahman</span>
+                  <span class="verified-badge" id="verifiedBadge" style="display:none;">✓</span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--theme-icon)" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+                </div>
+                <div class="header-status">
+                  <span id="displayStatus">Active 3h ago</span>
+                </div>
+              </div>
+            </div>
+            <div class="header-actions" id="headerIcons"></div>
+          </div>
+
+          <!-- Messages -->
+          <div class="chat-body" id="chatBody"></div>
+
+          <!-- Footer -->
+          <div class="chat-footer" id="chatFooter"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentPlatform = 'messenger';
+    let currentTheme = 'dark';
+    let currentSender = 'me';
+    let isMobileMode = false;
+    let replyQuoteText = '';
+    let currentAvatarSrc = 'https://api.dicebear.com/7.x/avataaars/svg?seed=Ayesha';
+    let meTextColor = '#111111';
+
+    let items = [
+      { type: 'msg', sender: 'them', text: 'Tui ki sopno dekhicchu nki 🥺', time: '12:12 PM', reaction: '', replyTo: '' },
+      { type: 'divider', text: '12:13 PM' },
+      { type: 'msg', sender: 'me', text: 'are emn soapn dekhle to bhaloi lage', time: '12:14 PM', reaction: '', replyTo: 'Tui ki sopno dekhicchu nki 🥺' },
+      { type: 'divider', text: '1:09 PM' },
+      { type: 'msg', sender: 'them', text: 'Latthi chino', time: '1:09 PM', reaction: '', replyTo: '' }
+    ];
+
+    function setPlatform(p) {
+      currentPlatform = p;
+      document.querySelectorAll('.platform-btn').forEach(b => b.classList.toggle('active', b.dataset.platform === p));
+      applyThemeClasses();
+      updateIcons();
+      renderMessages();
+    }
+
+    function toggleTheme() {
+      currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      document.getElementById('themeBtn').textContent = currentTheme === 'dark' ? '☀️ Light Mode' : '🌙 Dark Mode';
+      applyThemeClasses();
+    }
+
+    function toggleFrameMode() {
+      isMobileMode = !isMobileMode;
+      document.getElementById('phoneFrame').classList.toggle('mobile-mode', isMobileMode);
+      document.getElementById('statusBar').style.display = isMobileMode ? 'flex' : 'none';
+      document.getElementById('frameBtn').textContent = isMobileMode ? '💻 Desktop Popup' : '📱 Mobile View';
+    }
+
+    function applyThemeClasses() {
+      const s = document.getElementById('phoneScreen');
+      const hasWp = s.classList.contains('has-wallpaper') ? 'has-wallpaper' : '';
+      s.className = `phone-screen theme-${currentPlatform} ${currentTheme} ${hasWp}`;
+    }
+
+    function updateBubbleColor() {
+      const [bubble, icon, txt] = document.getElementById('bubbleColorSelect').value.split('|');
+      document.documentElement.style.setProperty('--theme-color', bubble);
+      document.documentElement.style.setProperty('--theme-icon', icon);
+      meTextColor = txt;
+      renderMessages();
+    }
+
+    function updateIcons() {
+      const h = document.getElementById('headerIcons');
+      const f = document.getElementById('chatFooter');
+      const color = currentPlatform === 'messenger' ? 'var(--theme-icon)' : 'currentColor';
+
+      if (currentPlatform === 'messenger') {
+        h.innerHTML = `
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        `;
+        f.innerHTML = `
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><text x="6" y="15" font-size="8" fill="${color}" stroke="none" font-weight="bold">GIF</text></svg>
+          <div class="fake-input-pill"><span>Message</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></div>
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="#ec4899"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        `;
+      } else if (currentPlatform === 'whatsapp') {
+        h.innerHTML = `
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        `;
+        f.innerHTML = `<div class="fake-input-pill"><span>Message</span></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>`;
+      } else {
+        h.innerHTML = `
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        `;
+        f.innerHTML = `<div class="fake-input-pill"><span>Message...</span></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+      }
+    }
+
+    function setSender(s) {
+      currentSender = s;
+      document.getElementById('btnMe').classList.toggle('active', s === 'me');
+      document.getElementById('btnThem').classList.toggle('active', s === 'them');
+    }
+
+    function handleAvatarUpload(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        currentAvatarSrc = ev.target.result;
+        document.getElementById('avatarPreview').src = currentAvatarSrc;
+        document.getElementById('headerAvatar').src = currentAvatarSrc;
+        renderMessages();
+      };
+      r.readAsDataURL(f);
+    }
+
+    function handleWallpaperUpload(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        const s = document.getElementById('phoneScreen');
+        s.style.backgroundImage = `url('${ev.target.result}')`;
+        s.classList.add('has-wallpaper');
+      };
+      r.readAsDataURL(f);
+    }
+
+    function clearWallpaper() {
+      const s = document.getElementById('phoneScreen');
+      s.style.backgroundImage = '';
+      s.classList.remove('has-wallpaper');
+    }
+
+    function updateHeader() {
+      document.getElementById('displayName').textContent = document.getElementById('contactName').value || 'User';
+      document.getElementById('displayStatus').textContent = document.getElementById('contactStatus').value;
+      document.getElementById('verifiedBadge').style.display = document.getElementById('verifiedToggle').checked ? 'inline-flex' : 'none';
+      document.getElementById('onlineDot').style.display = document.getElementById('onlineDotToggle').checked ? 'block' : 'none';
+    }
+
+    function setReplyQuote(text) {
+      replyQuoteText = text;
+      document.getElementById('replyBanner').style.display = 'flex';
+      document.getElementById('replyBannerText').textContent = `Replying to: "${text.slice(0, 28)}..."`;
+    }
+
+    function clearReplyQuote() {
+      replyQuoteText = '';
+      document.getElementById('replyBanner').style.display = 'none';
+    }
+
+    function addMessage() {
+      const text = document.getElementById('msgText').value.trim();
+      const time = document.getElementById('msgTime').value.trim() || '1:10 PM';
+      const imgIn = document.getElementById('msgImageInput');
+      if (!text && !imgIn.files[0]) return;
+
+      const pushMsg = (imgData = '') => {
+        items.push({ type: 'msg', sender: currentSender, text, img: imgData, time, reaction: '', replyTo: replyQuoteText });
+        document.getElementById('msgText').value = '';
+        imgIn.value = '';
+        clearReplyQuote();
+        renderMessages();
+      };
+
+      if (imgIn.files[0]) {
+        const r = new FileReader();
+        r.onload = ev => pushMsg(ev.target.result);
+        r.readAsDataURL(imgIn.files[0]);
+      } else {
+        pushMsg();
+      }
+    }
+
+    function addDateDivider() {
+      const label = prompt('সময় বা তারিখ লিখো (যেমন: 1:09 PM):', '1:15 PM');
+      if (label && label.trim()) { items.push({ type: 'divider', text: label.trim() }); renderMessages(); }
+    }
+
+    function toggleReaction(i, e) { items[i].reaction = items[i].reaction === e ? '' : e; renderMessages(); }
+    function swapSender(i) { items[i].sender = items[i].sender === 'me' ? 'them' : 'me'; renderMessages(); }
+    function editMessage(i) {
+      const t = prompt('মেসেজ এডিট করো:', items[i].text);
+      if (t !== null) { items[i].text = t; renderMessages(); }
+    }
+    function deleteItem(i) { items.splice(i, 1); renderMessages(); }
+    function clearChat() { if (confirm('সব মুছবে?')) { items = []; renderMessages(); } }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function renderMessages() {
+      const body = document.getElementById('chatBody');
+      body.innerHTML = '';
+      const contactFirst = (document.getElementById('contactName').value || 'User').split(' ').slice(0, 2).join(' ');
+
+      items.forEach((item, idx) => {
+        if (item.type === 'divider') {
+          const d = document.createElement('div');
+          d.className = 'date-divider';
+          d.textContent = item.text;
+          d.onclick = () => deleteItem(idx);
+          body.appendChild(d);
+          return;
+        }
+
+        const row = document.createElement('div');
+        row.className = `msg-row ${item.sender} ${item.reaction ? 'has-reaction' : ''}`;
+        const avatar = (item.sender === 'them' && currentPlatform !== 'whatsapp')
+          ? `<img class="msg-avatar" src="${currentAvatarSrc}" />` : '';
+
+        const quoteHtml = item.replyTo ? `
+          <div class="quote-label">↩ ${item.sender === 'me' ? 'You replied to ' + escapeHtml(contactFirst) : 'Replied to you'}</div>
+          <div class="quote-box">${escapeHtml(item.replyTo)}</div>
+        ` : '';
+
+        const imgHtml = item.img ? `<img class="msg-img" src="${item.img}" />` : '';
+        const textHtml = item.text ? `<div>${escapeHtml(item.text).replace(/\n/g, '<br>')}</div>` : '';
+        const bubbleStyle = (currentPlatform === 'messenger' && item.sender === 'me') ? `style="color:${meTextColor}"` : '';
+
+        let metaHtml = '';
+        if (currentPlatform === 'whatsapp') {
+          metaHtml = `<div class="bubble-meta">${escapeHtml(item.time)} ${item.sender === 'me' ? '<span class="tick-blue">✓✓</span>' : ''}</div>`;
+        }
+
+        const lastMeIdx = items.map(x => x.sender).lastIndexOf('me');
+        const seenHtml = (currentPlatform === 'messenger' && idx === lastMeIdx)
+          ? `<img class="seen-avatar" src="${currentAvatarSrc}" />` : '';
+
+        row.innerHTML = `
+          <div class="msg-tools">
+            <button onclick="setReplyQuote('${escapeHtml(item.text).replace(/'/g, "\\'")}')">↩ Reply</button>
+            <button onclick="toggleReaction(${idx}, '❤️')">❤️</button>
+            <button onclick="toggleReaction(${idx}, '😂')">😂</button>
+            <button onclick="swapSender(${idx})">🔄</button>
+            <button onclick="editMessage(${idx})">✏️</button>
+            <button onclick="deleteItem(${idx})">🗑️</button>
+          </div>
+          ${avatar}
+          <div class="bubble-wrap">
+            ${quoteHtml}
+            <div class="bubble" ${bubbleStyle}>
+              ${imgHtml}${textHtml}${metaHtml}
+              ${item.reaction ? `<div class="reaction-pill">${item.reaction}</div>` : ''}
+            </div>
+            ${seenHtml}
+          </div>
+        `;
+        body.appendChild(row);
+      });
+
+      if (document.getElementById('typingToggle').checked) {
+        const t = document.createElement('div');
+        t.className = 'msg-row them';
+        t.innerHTML = `${currentPlatform !== 'whatsapp' ? `<img class="msg-avatar" src="${currentAvatarSrc}" />` : ''}<div class="typing-dots"><span></span><span></span><span></span></div>`;
+        body.appendChild(t);
+      }
+      body.scrollTop = body.scrollHeight;
+    }
+
+    async function downloadChat() {
+      const canvas = await html2canvas(document.getElementById('phoneScreen'), { scale: 3, useCORS: true });
+      const a = document.createElement('a');
+      a.download = `fake-chat-${currentPlatform}-${Date.now()}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    }
+
+    function downloadSVG() {
+      const w = 375, h = 640;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#1c1e21"/><text x="20" y="40" fill="#fff" font-size="16" font-family="Arial">${document.getElementById('displayName').textContent}</text></svg>`;
+      const blob = new Blob([svg], { type: 'image/svg+xml' });
+      const a = document.createElement('a');
+      a.download = `canva-${currentPlatform}.svg`;
+      a.href = URL.createObjectURL(blob);
+      a.click();
+    }
+
+    updateIcons();
+    updateBubbleColor();
+    renderMessages();
+  </script>
+</body>
+</html>
